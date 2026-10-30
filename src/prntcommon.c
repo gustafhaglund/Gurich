@@ -75,11 +75,11 @@ bool check_printer_status(struct gurich_usb * g)
 	size_t printed = gurich_printed(g);
 
 	if (toner >= 0) {
-		fprintf(stderr, "ATTR: marker-colors=#000000\n");
-		fprintf(stderr, "ATTR: marker-names=\"Black Toner\"\n");
-		fprintf(stderr, "ATTR: marker-types=toner\n");
-		fprintf(stderr, "ATTR: marker-low-levels=10\n");
-		fprintf(stderr, "ATTR: marker-levels=%d\n", toner);
+		fprintf(stderr, "ATTR: marker-colors=#000000,none\n");
+		fprintf(stderr, "ATTR: marker-names=\"Black Toner\",\"Printed Pages (%zu)\"\n", printed);
+		fprintf(stderr, "ATTR: marker-types=toner,other\n");
+		fprintf(stderr, "ATTR: marker-low-levels=10,0\n");
+		fprintf(stderr, "ATTR: marker-levels=%d,-1\n", toner);
 
 		if (toner == 0) {
 			fprintf(stderr, "STATE: +toner-empty-error\n");
@@ -94,7 +94,6 @@ bool check_printer_status(struct gurich_usb * g)
 	}
 
 	fprintf(stderr, "INFO: Printed out pages (stats): %zu\n", printed);
-	fprintf(stderr, "ATTR: job-media-sheets-completed=%zu\n", printed);
 
 	/*
 	 * There is deliberately no "already printing" check. gurich_status()
