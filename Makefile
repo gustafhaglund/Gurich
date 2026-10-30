@@ -50,6 +50,19 @@ dev:
 cups: dev all
 	sudo cp $(BIN) /usr/lib/cups/filter/
 	sudo cp $(BIN_CBACKEND) /usr/lib/cups/backend/gurich
+	sudo cp ppd/* /usr/share/ppd/
+
+dist-local: dev all
+	mkdir -p dist
+	cp $(BIN) dist/
+	cp $(BIN_CBACKEND) dist/
+	cp ppd/* dist/
+	cp install.sh dist/
+	chmod +x dist/install.sh
+
+dist:
+	docker build -t gurich-builder .
+	docker run --rm -u $$(id -u):$$(id -g) -v "$$(pwd):/workspace" gurich-builder
 
 clean:
 	rm -f src/*.o
@@ -57,4 +70,4 @@ clean:
 	rm -f $(BIN)
 	rm -f $(BIN_CBACKEND)
 
-.PHONY: all debug dev cups clean
+.PHONY: all debug dev cups dist-local dist clean

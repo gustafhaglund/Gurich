@@ -89,6 +89,7 @@ static void nofilter_print(struct gurich_usb * g, int argc, char ** argv)
 static void cups_filter_print(struct gurich_usb * g, int argc, char ** argv)
 {
 	int psf;
+	int in_fd = 0;
 	char * res;
 	FILE * psfp;
 	ssize_t psread;
@@ -97,6 +98,8 @@ static void cups_filter_print(struct gurich_usb * g, int argc, char ** argv)
 	char * papertype;
 	char psbuf[8192];
 	char psfn[BUFSIZ];
+	bool is_cmd = false;
+	bool first_chunk = true;
 
 	/* CUPS calls a filter as: job user title copies options [file] */
 	if (argc < 6) {
@@ -104,9 +107,18 @@ static void cups_filter_print(struct gurich_usb * g, int argc, char ** argv)
 		return;
 	}
 
+	if (argc > 6) {
+		in_fd = open(argv[6], O_RDONLY);
+		if (in_fd < 0) {
+			fprintf(stderr, "ERROR: Could not open input file %s: %s\n", argv[6], strerror(errno));
+			return;
+		}
+	}
+
 	psf = cupsTempFd(psfn, BUFSIZ);
 	if (psf < 0) {
 		fprintf(stderr, "ERROR: Could not create a CUPS temp file.\n");
+		if (in_fd != 0) close(in_fd);
 		return;
 	}
 
@@ -114,6 +126,7 @@ static void cups_filter_print(struct gurich_usb * g, int argc, char ** argv)
 	if (psfp == NULL) {
 		fprintf(stderr, "ERROR: Could not open the CUPS temp file: %s\n", strerror(errno));
 		close(psf);
+		if (in_fd != 0) close(in_fd);
 		return;
 	}
 
@@ -128,15 +141,30 @@ static void cups_filter_print(struct gurich_usb * g, int argc, char ** argv)
 	 *
 	 */
 
-	while ((psread = read(0, psbuf, sizeof(psbuf))) > 0)
+	while ((psread = read(in_fd, psbuf, sizeof(psbuf))) > 0)
 	{
+		if (first_chunk) {
+			if ((size_t)psread >= 13 && memcmp(psbuf, "#CUPS-COMMAND", 13) == 0) {
+				is_cmd = true;
+			}
+			first_chunk = false;
+		}
+
+		if (is_cmd) {
+			fwrite(psbuf, (size_t)psread, 1, stdout);
+			continue;
+		}
+
 		if (fwrite(psbuf, (size_t)psread, 1, psfp) != 1) {
 			fprintf(stderr, "ERROR: Could not write PostScript input to the CUPS temp file.\n");
 			fclose(psfp);
 			unlink(psfn);
+			if (in_fd != 0) close(in_fd);
 			return;
 		}
 	}
+
+	if (in_fd != 0) close(in_fd);
 
 	if (psread < 0) {
 		fprintf(stderr, "ERROR: Could not read PostScript input: %s\n", strerror(errno));
@@ -147,7 +175,9 @@ static void cups_filter_print(struct gurich_usb * g, int argc, char ** argv)
 
 	fclose(psfp);
 
-	gurich_prnt(g, username, res, psfn, copies, papertype, true);
+	if (!is_cmd) {
+		gurich_prnt(g, username, res, psfn, copies, papertype, true);
+	}
 	unlink(psfn);
 }
 

@@ -16,3 +16,13 @@ $ make all
 
 If you wish to test the CUPS functionality which is currently in alpha stage:
 $ sudo make cups
+
+== Building with Docker (dist bundle) ==
+To build the binaries inside a Debian Docker container and output the bundle to ./dist:
+$ docker build -t gurich-builder .
+$ docker run --rm -u $(id -u):$(id -g) -v "$(pwd):/workspace" gurich-builder
+
+(Or simply run `make dist` if `make` is installed on the host.)
+
+To install the built files on the target system:
+$ sudo ./dist/install.sh
