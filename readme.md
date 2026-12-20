@@ -16,11 +16,11 @@ All trademarks mentioned in this project are owned by their respective owner.
 ## Features
 * Printing (A4 with 600 and 1200 DPI are tested and work reliably)
 * Status reports (good, bad, etc)
-* Toner reports (how much toner is left)
-* Can print the printer's built-in testpage
+* Toner reports (how much toner is left, via CLI and CUPS marker attributes)
+* Can print the printer's built-in testpage (via CLI and CUPS maintenance command)
 
-The support for CUPS is limited. There's a backend and filter you can use,
-but the options for e.g. paper type (A4, A5, etc.) are currently not implemented.
+The support for CUPS includes a backend, filter, and PPD supporting toner level reporting (`ReportLevels`), self-test page printing (`PrintSelfTestPage`), and page accounting,
+though filter options for e.g. paper type (A4, A5, etc.) are currently hardcoded to A4/600 DPI.
 
 ## Usage
 You will store usually postscript files in printfiles/ and then letting the driver do the job,

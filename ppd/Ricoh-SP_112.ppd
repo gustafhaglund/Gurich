@@ -30,6 +30,8 @@
 *cupsManualCopies: True
 *cupsModelNumber:  2
 *cupsFilter:	"application/vnd.cups-pdf 0 gurich"
+*cupsFilter:	"application/vnd.cups-command 0 gurich"
+*cupsCommands:	"ReportLevels PrintSelfTestPage"
 *ModelName:     "Ricoh SP 112"
 *ShortNickName: "Ricoh SP 112 / Gurich"
 *NickName:      "Ricoh SP 112 Gurich (recommended)"

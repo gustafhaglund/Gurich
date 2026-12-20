@@ -1,0 +1,7 @@
+# Object files
+*.o
+
+# Built binaries and distribution folder
+/bin/
+/dist/
+

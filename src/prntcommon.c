@@ -71,7 +71,29 @@ bool check_printer_status(struct gurich_usb * g)
 {
 	#ifndef _NO_USB
 	struct gurich_status data = gurich_status(g);
-	int toner;
+	int toner = gurich_toner(g);
+	size_t printed = gurich_printed(g);
+
+	if (toner >= 0) {
+		fprintf(stderr, "ATTR: marker-colors=#000000,none\n");
+		fprintf(stderr, "ATTR: marker-names=\"Black Toner\",\"Printed Pages (%zu)\"\n", printed);
+		fprintf(stderr, "ATTR: marker-types=toner,other\n");
+		fprintf(stderr, "ATTR: marker-low-levels=10,0\n");
+		fprintf(stderr, "ATTR: marker-levels=%d,-1\n", toner);
+
+		if (toner == 0) {
+			fprintf(stderr, "STATE: +toner-empty-error\n");
+			fprintf(stderr, "STATE: -toner-low-report\n");
+		} else if (toner <= 10) {
+			fprintf(stderr, "STATE: -toner-empty-error\n");
+			fprintf(stderr, "STATE: +toner-low-report\n");
+		} else {
+			fprintf(stderr, "STATE: -toner-empty-error\n");
+			fprintf(stderr, "STATE: -toner-low-report\n");
+		}
+	}
+
+	fprintf(stderr, "INFO: Printed out pages (stats): %zu\n", printed);
 
 	/*
 	 * There is deliberately no "already printing" check. gurich_status()
@@ -80,11 +102,13 @@ bool check_printer_status(struct gurich_usb * g)
 	 * warming up, which is the normal state after idle.
 	 */
 	if (data.ref == PRINTER_STATUS_BAD) {
+		fprintf(stderr, "STATE: +other-error\n");
 		fprintf(stderr, "ERROR: Please read the manual and check out the printer (bad state reported). Quitting.\n");
 		return false;
 	}
 
-	toner = gurich_toner(g);
+	fprintf(stderr, "STATE: -other-error\n");
+
 	if (toner == 0) {
 		fprintf(stderr, "ERROR: Not sufficient level of toner (0%% left of toner). Quitting.\n");
 		return false;

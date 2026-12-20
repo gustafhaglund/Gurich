@@ -24,8 +24,46 @@
 
 #include <gurich.h>
 
-/* TODO: answer a ReportLevels job by emitting the ATTR: marker-* lines CUPS
- * expects, so the toner gauge shows up in the print dialog. */
+static bool handle_cups_command(struct gurich_usb * g, struct gurich_transferdata * bin)
+{
+	char * line;
+	char * saveptr = NULL;
+
+	if (bin->len < 13 || memcmp(bin->data, "#CUPS-COMMAND", 13) != 0) {
+		return false;
+	}
+
+	/* Null-terminate the buffer so strtok_r can safely walk the command lines. */
+	data_append(bin, "", 1);
+
+	for (line = strtok_r(bin->data, "\r\n", &saveptr);
+	     line != NULL;
+	     line = strtok_r(NULL, "\r\n", &saveptr))
+	{
+		while (*line == ' ' || *line == '\t') {
+			++line;
+		}
+
+		if (*line == '\0' || *line == '#') {
+			continue;
+		}
+
+		if (strncmp(line, "ReportLevels", 12) == 0) {
+			/* Levels are already emitted by check_printer_status() above. */
+			continue;
+		} else if (strncmp(line, "PrintSelfTestPage", 17) == 0) {
+			#ifndef _NO_USB
+			gurich_testpage(g);
+			#else
+			(void)g;
+			#endif
+		} else {
+			fprintf(stderr, "WARN: Unsupported CUPS command: %s\n", line);
+		}
+	}
+
+	return true;
+}
 
 int main(int argc, char ** argv)
 {
@@ -41,18 +79,18 @@ int main(int argc, char ** argv)
 
 	if (!g.initialized) {
 		fprintf(stderr, "DEBUG: Could not find the printer. Quitting.\n\n");
-		return -1;
-	}
-
-	if (!check_printer_status(&g)) {
-		cleanup_usb(&g);
-		return -1;
+		return CUPS_BACKEND_FAILED;
 	}
 
 	if (argc == 1) {
 		printf("direct gurich:/usb/%0lx?serial=%0lx \"gurich\" \"SP100/SP110 series\"", g.idProduct, g.iSerialNumber);
 		cleanup_usb(&g);
-		return 0;
+		return CUPS_BACKEND_OK;
+	}
+
+	if (!check_printer_status(&g)) {
+		cleanup_usb(&g);
+		return CUPS_BACKEND_FAILED;
 	}
 
 	char binbuf[8192];
@@ -63,14 +101,14 @@ int main(int argc, char ** argv)
 	if (argc < 6) {
 		fprintf(stderr, "ERROR: Not enough arguments\n");
 		cleanup_usb(&g);
-		return -1;
+		return CUPS_BACKEND_FAILED;
 	} else if (argc > 6) {
 		fp = open(argv[6], O_RDONLY);
 
 		if (fp < 0) {
 			fprintf(stderr, "ERROR: Could not open %s: %s\n", argv[6], strerror(errno));
 			cleanup_usb(&g);
-			return -1;
+			return CUPS_BACKEND_FAILED;
 		}
 	}
 
@@ -85,15 +123,19 @@ int main(int argc, char ** argv)
 		free(bin.data);
 		if (fp != 0) close(fp);
 		cleanup_usb(&g);
-		return -1;
+		return CUPS_BACKEND_FAILED;
 	}
 
 	if (fp != 0) close(fp);
 
-	ok = do_send_usb(&g, &bin);
+	if (handle_cups_command(&g, &bin)) {
+		ok = true;
+	} else {
+		ok = do_send_usb(&g, &bin);
+	}
 
 	free(bin.data);
 	cleanup_usb(&g);
 
-	return ok ? 0 : -1;
+	return ok ? CUPS_BACKEND_OK : CUPS_BACKEND_FAILED;
 }

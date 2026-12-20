@@ -52,7 +52,7 @@ bool gurich_workaround_pbmgen(
 	if ((size_t)snprintf(
 		gs_cmd,
 		sizeof(gs_cmd),
-		"/usr/bin/env gs -sDEVICE=pbmraw -sOutputFile=%s%%03d-page.pbm "
+		"/usr/bin/env gs -dNOSAFER -sDEVICE=pbmraw -sOutputFile=%s%%03d-page.pbm "
 		"-r%s -dQUIET -dBATCH -dNOPAUSE -sPAPERSIZE=%s '%s'",
 		tempdir,
 		res,

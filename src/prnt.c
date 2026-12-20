@@ -101,6 +101,9 @@ void gurich_prnt
 		#endif
 
 		fprintf(stderr, "INFO: Preparing page %zu\n", page);
+		if (cupsfilter) {
+			fprintf(stderr, "PAGE: %zu %s\n", page, copies);
+		}
 
 		jbg.jbig = NULL;
 		jbg.jbiglen = 0;
